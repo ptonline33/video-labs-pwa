@@ -3,6 +3,7 @@ import { YoutubeTranscript } from "youtube-transcript";
 import { canonicalUrl, fetchVideoDescription, parseVideoId } from "@/lib/youtube";
 import { generateLabs, generateLabsFromDescription } from "@/lib/generator";
 import { NETWORK_PLUS_VIDEO_ID, networkPlusLabs } from "@/lib/curriculum/network-plus";
+import { FULLSTACK_VIDEO_ID, fullstackLabs } from "@/lib/curriculum/fullstack";
 import type { Lab, LabSource, VideoMeta } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -89,9 +90,12 @@ export async function POST(request: Request) {
   ]);
 
   const transcript = manual || autoTranscript;
-  const curated = id === NETWORK_PLUS_VIDEO_ID ? networkPlusLabs : [];
+  const curated = [
+    ...(id === NETWORK_PLUS_VIDEO_ID ? networkPlusLabs : []),
+    ...(id === FULLSTACK_VIDEO_ID ? fullstackLabs : []),
+  ];
   const generated = transcript ? generateLabs(id, transcript) : [];
-  const outlineLabs = generated.length ? [] : generateLabsFromDescription(id, description);
+  const outlineLabs = curated.length || generated.length ? [] : generateLabsFromDescription(id, description);
   const labs = uniqueLabs([...curated, ...generated, ...outlineLabs]);
   const sources = Array.from(new Set(labs.map((lab) => lab.source))) as LabSource[];
 
@@ -110,7 +114,9 @@ export async function POST(request: Request) {
         ? "Captions were fetched from YouTube."
         : outlineLabs.length
           ? "YouTube captions weren't available here, so we built labs from the video's chapter list. Paste a transcript for full caption-based labs."
-          : "This video has no usable captions or chapter list. Paste a transcript to generate labs; curated labs are still available.",
+          : curated.length
+            ? "Curated labs are ready for this course. Captions were unavailable; paste a transcript to add caption-based labs."
+            : "This video has no usable captions or chapter list. Paste a transcript to generate labs; curated labs are still available.",
     sources,
     description,
   });

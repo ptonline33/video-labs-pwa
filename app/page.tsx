@@ -8,6 +8,7 @@ import type { GeneratedCourse, Lab, SavedCourse } from "@/lib/types";
 const COURSE_KEY = "videolabs.courses.v1";
 const SETTINGS_KEY = "videolabs.settings.v1";
 const EXAMPLE_URL = "https://youtu.be/CY4hn70K3r8?si=3ao5r92rn3__YMFx";
+const FULLSTACK_EXAMPLE_URL = "https://youtu.be/LzMnsfqjzkA";
 
 type View = "create" | "course" | "library" | "progress";
 
@@ -300,7 +301,10 @@ export default function Home() {
               />
               <div className="row between">
                 <span className="helper">YouTube link, youtu.be link, or the 11-character video ID.</span>
-                <button className="btn small ghost" onClick={() => setUrl(EXAMPLE_URL)}>Use Network+ example</button>
+                <div className="row" style={{ gap: 6 }}>
+                  <button className="btn small ghost" onClick={() => setUrl(EXAMPLE_URL)}>Network+ example</button>
+                  <button className="btn small ghost" onClick={() => setUrl(FULLSTACK_EXAMPLE_URL)}>Fullstack example</button>
+                </div>
               </div>
             </div>
 
