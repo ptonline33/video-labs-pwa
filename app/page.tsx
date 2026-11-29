@@ -125,16 +125,19 @@ export default function Home() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url, transcript }),
       });
-      const data = (await response.json()) as GeneratedCourse & { error?: string };
+      const data = (await response.json()) as GeneratedCourse & { error?: string; description?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not process that video.");
 
       let labs = data.labs ?? [];
       let aiMessage = "";
 
       if (aiEnabled) {
-        const aiTranscript = (typeof data.transcript === "string" && data.transcript) || transcript;
+        const aiTranscript =
+          (typeof data.transcript === "string" && data.transcript) ||
+          transcript ||
+          (typeof data.description === "string" ? data.description : "");
         if (aiTranscript.trim().length < 120) {
-          aiMessage = "AI labs skipped: paste a transcript first (captions were unavailable).";
+          aiMessage = "AI labs skipped: no captions or chapter list was available for this video.";
         } else {
           const aiResponse = await fetch("/api/ai", {
             method: "POST",
@@ -429,7 +432,7 @@ export default function Home() {
                   <span className="badge"><Icon name="video" size={13} /> Video loaded</span>
                   {course.sources.includes("curated") ? <span className="badge violet">Curated labs</span> : null}
                   {course.sources.includes("ai") ? <span className="badge violet"><Icon name="sparkles" size={13} /> AI labs</span> : null}
-                  {course.sources.includes("generated") ? <span className="badge warn">Transcript labs</span> : null}
+                  {course.sources.includes("generated") ? <span className="badge warn">Auto-generated labs</span> : null}
                 </div>
                 <h2>{course.video.title}</h2>
                 <div className="video-sub">{course.video.author}</div>

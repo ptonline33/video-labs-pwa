@@ -3,7 +3,7 @@ import type { Lab } from "@/lib/types";
 
 export const runtime = "nodejs";
 
-const SYSTEM_PROMPT = `You turn a tutorial video's title and captions into hands-on practice labs.
+const SYSTEM_PROMPT = `You turn a tutorial video's title and captions (or its chapter outline) into hands-on practice labs.
 Return ONLY a JSON object shaped like {"labs":[...]}. No markdown, no commentary.
 
 Each lab object must include:
@@ -173,7 +173,10 @@ export async function POST(request: Request) {
 
   const transcript = typeof body.transcript === "string" ? body.transcript.trim() : "";
   if (transcript.length < 120) {
-    return NextResponse.json({ error: "AI labs need a transcript. Paste the video captions first." }, { status: 400 });
+    return NextResponse.json(
+      { error: "AI labs need captions or a chapter outline. Paste a transcript first." },
+      { status: 400 },
+    );
   }
 
   const baseUrl =
@@ -185,7 +188,7 @@ export async function POST(request: Request) {
   const author = typeof body.author === "string" ? body.author.slice(0, 120) : "Unknown";
   const prefix = typeof body.videoId === "string" ? body.videoId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 24) : "video";
 
-  const userContent = `Video title: ${title}\nChannel: ${author}\n\nCaptions:\n${transcript.slice(0, 26000)}`;
+  const userContent = `Video title: ${title}\nChannel: ${author}\n\nCaptions or chapter outline:\n${transcript.slice(0, 26000)}`;
 
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {

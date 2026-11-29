@@ -23,7 +23,7 @@ const ICONS: Record<Lab["kind"], IconName> = {
 
 const SOURCE_LABEL: Record<LabSource, string> = {
   curated: "Hand-built lab",
-  generated: "Transcript generated",
+  generated: "Auto generated",
   manual: "From your transcript",
   ai: "AI generated",
 };

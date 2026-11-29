@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { YoutubeTranscript } from "youtube-transcript";
-import { canonicalUrl, parseVideoId } from "@/lib/youtube";
-import { generateLabs } from "@/lib/generator";
+import { canonicalUrl, fetchVideoDescription, parseVideoId } from "@/lib/youtube";
+import { generateLabs, generateLabsFromDescription } from "@/lib/generator";
 import { NETWORK_PLUS_VIDEO_ID, networkPlusLabs } from "@/lib/curriculum/network-plus";
 import type { Lab, LabSource, VideoMeta } from "@/lib/types";
 
@@ -41,17 +41,21 @@ async function fetchMeta(id: string): Promise<VideoMeta> {
 }
 
 async function fetchCaptions(id: string): Promise<string> {
-  try {
-    const rows = await YoutubeTranscript.fetchTranscript(id, { lang: "en" });
-    const text = rows
-      .map((row) => row.text)
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
-    return text.length >= 120 ? text : "";
-  } catch {
-    return "";
+  // Some videos expose English captions as "en-US"/"en-GB" rather than "en".
+  for (const lang of ["en", "en-US", "en-GB", undefined]) {
+    try {
+      const rows = await YoutubeTranscript.fetchTranscript(id, lang ? { lang } : undefined);
+      const text = rows
+        .map((row) => row.text)
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (text.length >= 120) return text;
+    } catch {
+      // Try the next language variant.
+    }
   }
+  return "";
 }
 
 function uniqueLabs(labs: Lab[]): Lab[] {
@@ -78,15 +82,17 @@ export async function POST(request: Request) {
   }
 
   const manual = typeof body.transcript === "string" ? body.transcript.trim() : "";
-  const [video, autoTranscript] = await Promise.all([
+  const [video, autoTranscript, description] = await Promise.all([
     fetchMeta(id),
     manual ? Promise.resolve("") : fetchCaptions(id),
+    fetchVideoDescription(id),
   ]);
 
   const transcript = manual || autoTranscript;
   const curated = id === NETWORK_PLUS_VIDEO_ID ? networkPlusLabs : [];
   const generated = transcript ? generateLabs(id, transcript) : [];
-  const labs = uniqueLabs([...curated, ...generated]);
+  const outlineLabs = generated.length ? [] : generateLabsFromDescription(id, description);
+  const labs = uniqueLabs([...curated, ...generated, ...outlineLabs]);
   const sources = Array.from(new Set(labs.map((lab) => lab.source))) as LabSource[];
 
   return NextResponse.json({
@@ -95,10 +101,17 @@ export async function POST(request: Request) {
     transcript,
     transcriptAvailable: Boolean(transcript),
     transcriptNote: manual
-      ? "Using the transcript you pasted."
+      ? generated.length
+        ? "Using the transcript you pasted."
+        : outlineLabs.length
+          ? "The transcript you pasted was too sparse for caption labs, so we added labs from the video's chapter list."
+          : "The transcript you pasted was too sparse to build labs. Add more captions and try again."
       : autoTranscript
         ? "Captions were fetched from YouTube."
-        : "This video has no usable captions. Paste a transcript to generate extra labs; curated labs are still available.",
+        : outlineLabs.length
+          ? "YouTube captions weren't available here, so we built labs from the video's chapter list. Paste a transcript for full caption-based labs."
+          : "This video has no usable captions or chapter list. Paste a transcript to generate labs; curated labs are still available.",
     sources,
+    description,
   });
 }

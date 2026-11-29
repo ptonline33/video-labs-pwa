@@ -257,3 +257,203 @@ export function generateLabs(videoId: string, transcript: string): Lab[] {
 
   return labs;
 }
+
+interface VideoChapter {
+  time: string;
+  label: string;
+  section: string;
+}
+
+/** Pull the timestamped topic list out of a YouTube description. */
+function parseChapters(description: string): VideoChapter[] {
+  const chapters: VideoChapter[] = [];
+  let section = "Course overview";
+  const seen = new Set<string>();
+
+  for (const rawLine of description.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || /^https?:\/\//i.test(line)) continue;
+
+    const match = line.match(/^(?:[^\d\n]{0,24})?\(?(\d{1,2}):(\d{2})(?::(\d{2}))?\)?\s+(.+)$/);
+    if (match) {
+      const label = match[4].trim().replace(/\s{2,}/g, " ");
+      const time = match[3] ? `${match[1]}:${match[2]}:${match[3]}` : `${match[1]}:${match[2]}`;
+      const key = `${time}|${label.toLowerCase()}`;
+      if (label.length >= 3 && label.length <= 120 && !seen.has(key)) {
+        seen.add(key);
+        chapters.push({ time, label, section });
+      }
+      continue;
+    }
+
+    // A short plain-text line between timestamps is usually the section title.
+    if (
+      chapters.length > 0 &&
+      line.length <= 70 &&
+      /^[\p{L}\p{N} &/’'()+,.:-]+$/u.test(line) &&
+      !/^\d/.test(line)
+    ) {
+      section = line;
+    }
+  }
+
+  return chapters;
+}
+
+function spread<T>(items: T[], count: number): T[] {
+  if (items.length <= count) return items;
+  return Array.from({ length: count }, (_, index) => items[Math.floor((index * items.length) / count)]);
+}
+
+function rotated<T>(items: T[], offset: number): T[] {
+  const start = offset % items.length;
+  return [...items.slice(start), ...items.slice(0, start)];
+}
+
+/**
+ * Labs built from the video's chapter outline. This keeps long tutorials usable
+ * when YouTube refuses to serve captions to the server (common for fCC courses).
+ */
+export function generateLabsFromDescription(videoId: string, description: string): Lab[] {
+  const chapters = uniqueBy(parseChapters(description), (chapter) => chapter.label);
+  if (chapters.length < 6) return [];
+
+  const sections = Array.from(new Set(chapters.map((chapter) => chapter.section)));
+  const labs: Lab[] = [];
+  const prefix = `${videoId}-outline`;
+
+  const questions: QuizQuestion[] = [];
+
+  if (sections.length >= 4) {
+    sections
+      .slice(0, 5)
+      .map((section) => chapters.find((chapter) => chapter.section === section))
+      .filter((chapter): chapter is VideoChapter => Boolean(chapter))
+      .forEach((chapter, index) => {
+        const distractors = sections.filter((section) => section !== chapter.section).slice(0, 3);
+        questions.push({
+          id: `${prefix}-section-${index + 1}`,
+          type: "mcq",
+          prompt: `In this video, which section covers "${chapter.label}"?`,
+          choices: rotated([chapter.section, ...distractors], index),
+          answer: chapter.section,
+          explanation: `At ${chapter.time}, the chapter "${chapter.label}" is listed under "${chapter.section}".`,
+          topic: "Video roadmap",
+        });
+      });
+  }
+
+  spread(chapters.slice(0, -1), 3).forEach((chapter, index) => {
+    const next = chapters[chapters.indexOf(chapter) + 1];
+    const otherLabels = chapters.filter((item) => item.label !== next.label).slice(0, 3).map((item) => item.label);
+    questions.push({
+      id: `${prefix}-next-${index + 1}`,
+      type: "mcq",
+      prompt: `After "${chapter.label}", which chapter comes next in the video?`,
+      choices: rotated([next.label, ...otherLabels], index + 1),
+      answer: next.label,
+      explanation: `The chapter list shows ${chapter.time} ${chapter.label}, then ${next.time} ${next.label}.`,
+      topic: "Video roadmap",
+    });
+  });
+
+  const trueFalseChapter = chapters[Math.floor(chapters.length / 2)];
+  const wrongSection = sections.find((section) => section !== trueFalseChapter.section) ?? "Course overview";
+  const showWrongSection = sections.length >= 2;
+  questions.push({
+    id: `${prefix}-tf-1`,
+    type: "truefalse",
+    prompt: `True or false: "${trueFalseChapter.label}" is listed under the "${showWrongSection ? wrongSection : trueFalseChapter.section}" section.`,
+    choices: ["True", "False"],
+    answer: showWrongSection ? "False" : "True",
+    explanation: `The video lists "${trueFalseChapter.label}" under "${trueFalseChapter.section}".`,
+    topic: "Video roadmap",
+  });
+
+  const fillChapter = chapters.find((chapter) => chapter.section !== "Course overview") ?? chapters[0];
+  questions.push({
+    id: `${prefix}-fill-1`,
+    type: "fill",
+    prompt: `The chapter "${fillChapter.label}" appears in the ____ section of this video.`,
+    answer: fillChapter.section,
+    explanation: `See ${fillChapter.time} ${fillChapter.label} in "${fillChapter.section}".`,
+    topic: "Video roadmap",
+  });
+
+  if (questions.length >= 3) {
+    labs.push({
+      id: `${prefix}-quiz`,
+      kind: "quiz",
+      title: "Follow the course outline",
+      description: "Answer questions built from the video's own chapter list.",
+      topic: "Course roadmap",
+      estimatedMinutes: 6,
+      source: "generated",
+      questions,
+    });
+  }
+
+  const cards = spread(chapters, 10).map((chapter, index) => ({
+    id: `${prefix}-card-${index + 1}`,
+    front: `Where in the video is "${chapter.label}" covered?`,
+    back: `${chapter.section} · ${chapter.time}`,
+    topic: chapter.section,
+  }));
+  if (cards.length >= 4) {
+    labs.push({
+      id: `${prefix}-cards`,
+      kind: "flashcards",
+      title: "Chapter locator",
+      description: "Recall where each topic appears in this tutorial.",
+      topic: "Course roadmap",
+      estimatedMinutes: 6,
+      source: "generated",
+      cards,
+    });
+  }
+
+  const pairs = sections
+    .map((section) => ({ section, chapter: chapters.find((chapter) => chapter.section === section) }))
+    .filter((item): item is { section: string; chapter: VideoChapter } => Boolean(item.chapter))
+    .slice(0, 6)
+    .map((item, index) => ({
+      id: `${prefix}-pair-${index + 1}`,
+      left: item.chapter.label,
+      right: item.section,
+      hint: `Timestamp ${item.chapter.time}`,
+    }));
+  if (pairs.length >= 4) {
+    labs.push({
+      id: `${prefix}-match`,
+      kind: "matching",
+      title: "Match chapters to sections",
+      description: "Connect each chapter with the part of the course it belongs to.",
+      topic: "Course roadmap",
+      estimatedMinutes: 5,
+      source: "generated",
+      pairs,
+    });
+  }
+
+  const longestSection = sections
+    .map((section) => chapters.filter((chapter) => chapter.section === section))
+    .sort((a, b) => b.length - a.length)[0] ?? [];
+  const ordered = longestSection.length >= 4 ? longestSection.slice(0, 6) : chapters.slice(0, 6);
+  if (ordered.length >= 4) {
+    labs.push({
+      id: `${prefix}-order`,
+      kind: "ordering",
+      title: "Put the chapters in order",
+      description: "Rebuild the sequence the video follows.",
+      topic: "Course roadmap",
+      estimatedMinutes: 4,
+      source: "generated",
+      steps: ordered.map((chapter, index) => ({
+        id: `${prefix}-step-${index + 1}`,
+        label: chapter.label,
+      })),
+    });
+  }
+
+  return labs;
+}
