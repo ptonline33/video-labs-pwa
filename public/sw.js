@@ -1,4 +1,4 @@
-const CACHE_NAME = "videolabs-v1";
+const CACHE_NAME = "videolabs-v2";
 const PRECACHE = [
   "/",
   "/offline.html",

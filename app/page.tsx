@@ -38,6 +38,7 @@ const LAB_ICONS: Record<Lab["kind"], IconName> = {
   subnet: "subnet",
   cli: "terminal",
   scenario: "scenario",
+  project: "project",
 };
 
 function courseProgress(course: SavedCourse) {
@@ -194,7 +195,13 @@ export default function Home() {
     }
   };
 
-  const completeLab = useCallback((labId: string, score: number, total: number, knownCards?: Record<string, boolean>) => {
+  const completeLab = useCallback((
+    labId: string,
+    score: number,
+    total: number,
+    knownCards?: Record<string, boolean>,
+    checks?: Record<string, boolean>,
+  ) => {
     const update = (previous: SavedCourse | null) => {
       if (!previous) return previous;
       const old = previous.results[labId];
@@ -209,6 +216,7 @@ export default function Home() {
             attempts: (old?.attempts ?? 0) + 1,
             lastAt: new Date().toISOString(),
             ...(knownCards ? { knownCards } : {}),
+            ...(checks ? { checks } : {}),
           },
         },
       };
@@ -254,6 +262,8 @@ export default function Home() {
   }, [savedCourses]);
 
   const activeLabData = course?.labs.find((lab) => lab.id === activeLab) ?? null;
+  const projectLabs = course?.labs.filter((lab) => lab.kind === "project") ?? [];
+  const practiceLabs = course?.labs.filter((lab) => lab.kind !== "project") ?? [];
 
   return (
     <main className="app">
@@ -437,6 +447,9 @@ export default function Home() {
                   {course.sources.includes("curated") ? <span className="badge violet">Curated labs</span> : null}
                   {course.sources.includes("ai") ? <span className="badge violet"><Icon name="sparkles" size={13} /> AI labs</span> : null}
                   {course.sources.includes("generated") ? <span className="badge warn">Auto-generated labs</span> : null}
+                  {projectLabs.length ? (
+                    <span className="badge warn"><Icon name="project" size={13} /> {projectLabs.length} project assigned</span>
+                  ) : null}
                 </div>
                 <h2>{course.video.title}</h2>
                 <div className="video-sub">{course.video.author}</div>
@@ -455,15 +468,47 @@ export default function Home() {
               <LabRunner
                 key={activeLabData.id}
                 lab={activeLabData}
+                result={course.results[activeLabData.id]}
                 onBack={() => setActiveLab(null)}
-                onComplete={(score, total, knownCards) => completeLab(activeLabData.id, score, total, knownCards)}
+                onComplete={(score, total, knownCards, checks) =>
+                  completeLab(activeLabData.id, score, total, knownCards, checks)}
               />
             </section>
           ) : (
             <>
-              <h2 className="section-title">Your labs <small>{course.labs.length} exercises</small></h2>
+              {projectLabs.length ? (
+                <>
+                  <h2 className="section-title">Assigned projects <small>briefs to practise the whole stack</small></h2>
+                  <div className="lab-grid">
+                    {projectLabs.map((lab) => {
+                      const result = course.results[lab.id];
+                      return (
+                        <button key={lab.id} className="lab-card project-card" onClick={() => setActiveLab(lab.id)}>
+                          <div className="row between" style={{ gap: 8 }}>
+                            <div className="lab-icon"><Icon name="project" size={19} /></div>
+                            <span className="badge violet">Assigned</span>
+                          </div>
+                          <h3>{lab.title}</h3>
+                          <p>{lab.description}</p>
+                          <div className="lab-meta">
+                            <span><Icon name="clock" size={13} /> about {lab.estimatedMinutes} min</span>
+                            <span className={result?.completed ? "progress-pill" : ""}>
+                              {result?.completed ? `Complete · ${result.score}/${result.total}` : "Start project →"}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : null}
+
+              <h2 className="section-title">
+                {projectLabs.length ? "Practice labs" : "Your labs"}{" "}
+                <small>{practiceLabs.length} exercises</small>
+              </h2>
               <div className="lab-grid">
-                {course.labs.map((lab) => {
+                {practiceLabs.map((lab) => {
                   const result = course.results[lab.id];
                   return (
                     <button key={lab.id} className="lab-card" onClick={() => setActiveLab(lab.id)}>

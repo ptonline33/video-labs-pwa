@@ -505,4 +505,146 @@ export const fullstackLabs: Lab[] = [
       },
     ],
   },
+  {
+    id: "fullstack-project-task-tracker",
+    kind: "project",
+    title: "Assigned project: Fullstack task tracker",
+    description: "Build a small task tracker end to end: React UI, API routes, SQL persistence, TypeScript types and a deployment.",
+    topic: "Capstone project",
+    estimatedMinutes: 180,
+    source: "curated",
+    project: {
+      scenario:
+        "Your brief: a two-person team needs a simple task tracker. They want to add tasks, mark them done, filter the list and delete tasks. The data must survive a server restart, and the app must be usable on a phone. You are the only developer, so keep the scope tight and finish the whole path from browser to database.",
+      goal:
+        "Ship a working fullstack app where a user can create, complete, filter and delete tasks, with every change persisted in a database.",
+      deliverable:
+        "A public Git repository, a README with setup steps and screenshots, and a deployed URL. Include a .env.example and never commit real secrets.",
+      requirements: [
+        {
+          id: "fsp1",
+          title: "Semantic page shell",
+          detail: "Use header, nav, main and footer, one h1, labelled form controls, and a visible keyboard focus style.",
+        },
+        {
+          id: "fsp2",
+          title: "Responsive layout",
+          detail: "The list and form work at 360px and at 1280px with no horizontal scrolling; use flex or grid rather than fixed widths.",
+        },
+        {
+          id: "fsp3",
+          title: "React states",
+          detail: "Handle loading, empty, error and populated states. Adding or completing a task updates the UI without a full page reload.",
+        },
+        {
+          id: "fsp4",
+          title: "REST API",
+          detail: "Expose GET, POST, PATCH and DELETE for /api/tasks. Return 200 or 201 on success, 204 on delete, and a useful 400 or 404 on failure.",
+        },
+        {
+          id: "fsp5",
+          title: "SQL persistence",
+          detail: "Store tasks in a real database with a schema or migration file. Use parameterized queries and confirm tasks survive a server restart.",
+        },
+        {
+          id: "fsp6",
+          title: "Validation and errors",
+          detail: "Reject an empty or whitespace-only title on the server, not just in the browser, and surface the error in the UI.",
+        },
+        {
+          id: "fsp7",
+          title: "TypeScript end to end",
+          detail: "Share one Task type between the API and the UI. Do not use any in the new code, and handle the unknown response from fetch.",
+        },
+        {
+          id: "fsp8",
+          title: "README and deployment",
+          detail: "Document install, env vars, the database setup command and the live URL. Verify the deployed app can create and delete a task.",
+        },
+      ],
+      stretch: [
+        "Add a filter for all, active and done, plus a count of remaining tasks.",
+        "Add optimistic updates with a rollback when the request fails.",
+        "Write one API test and one UI test for the create-and-complete flow.",
+        "Add a second table for projects or labels and join it in your queries.",
+      ],
+      hints: [
+        "Build the database schema and test the API with curl before you touch the UI.",
+        "Keep the Task type in one shared module so the client and route handlers cannot drift apart.",
+        "Seed two or three tasks so you can test the empty, loaded and error states quickly.",
+        "Put secrets in .env.local, add .env*.local to .gitignore, and document every required variable.",
+      ],
+    },
+  },
+  {
+    id: "fullstack-project-weather-dashboard",
+    kind: "project",
+    title: "Assigned project: Weather dashboard",
+    description: "Practise fetching an external API, modelling the response in TypeScript, and building resilient loading and error states.",
+    topic: "API project",
+    estimatedMinutes: 90,
+    source: "curated",
+    project: {
+      scenario:
+        "A local community group wants a tiny weather page. A visitor types a city, sees the current conditions and a short forecast, and gets a clear message when the city is not found or the weather service is unavailable. This project focuses on the client side of a real API.",
+      goal:
+        "Build a responsive weather dashboard that searches a city, shows current conditions and a five-day forecast, and handles every failure gracefully.",
+      deliverable:
+        "A public Git repository with a README and a deployed URL. Use a public API such as Open-Meteo, or store any required API key in an environment variable that is not committed.",
+      requirements: [
+        {
+          id: "fsw1",
+          title: "Search form",
+          detail: "Include a labelled city input and a submit button. Trim the value, reject an empty search, and support pressing Enter.",
+        },
+        {
+          id: "fsw2",
+          title: "Loading state",
+          detail: "Show a visible loading message or skeleton while the request is in flight, and disable the submit button to prevent duplicate requests.",
+        },
+        {
+          id: "fsw3",
+          title: "Current conditions",
+          detail: "Display the city name, temperature, condition, humidity and wind for the selected place.",
+        },
+        {
+          id: "fsw4",
+          title: "Five-day forecast",
+          detail: "Render the next five days in a responsive grid or row, with a readable date, high, low and condition for each day.",
+        },
+        {
+          id: "fsw5",
+          title: "Error handling",
+          detail: "Distinguish a city that was not found from a network or rate-limit failure, and offer a retry without reloading the page.",
+        },
+        {
+          id: "fsw6",
+          title: "Typed API boundary",
+          detail: "Define TypeScript interfaces for the API response and your app model. Validate or narrow the data before rendering it.",
+        },
+        {
+          id: "fsw7",
+          title: "Accessibility pass",
+          detail: "Every control is keyboard reachable, the result area uses aria-live, text contrast is readable, and images or icons have useful labels.",
+        },
+        {
+          id: "fsw8",
+          title: "README and deployment",
+          detail: "Document the API choice, any env var, how to run the app locally, and the deployed URL. Confirm a real search works in production.",
+        },
+      ],
+      stretch: [
+        "Add a Celsius and Fahrenheit toggle that remembers the choice.",
+        "Use the browser geolocation API with a clear permission prompt and a manual fallback.",
+        "Cache the last successful city in localStorage and restore it on reload.",
+        "Add a small temperature chart with an accessible text summary.",
+      ],
+      hints: [
+        "Test the API in the browser or with curl first so you know the exact response shape.",
+        "Keep the fetch in one function and return a discriminated result such as ok, not-found or error.",
+        "Open DevTools and throttle the network to confirm the loading and error states actually appear.",
+        "Do not render a temperature until the response has been checked; undefined values are a common source of broken UI.",
+      ],
+    },
+  },
 ];

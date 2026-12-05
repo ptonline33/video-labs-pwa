@@ -9,6 +9,7 @@ export type IconName =
   | "terminal"
   | "subnet"
   | "scenario"
+  | "project"
   | "check"
   | "close"
   | "install"
@@ -34,6 +35,7 @@ const paths: Record<IconName, React.ReactNode> = {
   terminal: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 9l3 3-3 3M13 15h4" /></>,
   subnet: <><rect x="9" y="3" width="6" height="6" rx="1" /><rect x="3" y="15" width="6" height="6" rx="1" /><rect x="15" y="15" width="6" height="6" rx="1" /><path d="M12 9v3M6 15v-3h12v3" /></>,
   scenario: <><path d="M12 3a7 7 0 0 0-4 12.7V19h8v-3.3A7 7 0 0 0 12 3z" /><path d="M9 22h6" /></>,
+  project: <><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4.5V3h6v1.5M8 9h8M8 13h8M8 17h5" /></>,
   check: <path d="M5 12l4 4L19 6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   install: <><path d="M12 3v12M7 10l5 5 5-5" /><path d="M4 19h16" /></>,

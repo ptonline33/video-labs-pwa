@@ -5,7 +5,12 @@ import type { Lab } from "@/lib/types";
 
 export interface RunnerProps {
   lab: Lab;
-  onComplete: (score: number, total: number, knownCards?: Record<string, boolean>) => void;
+  onComplete: (
+    score: number,
+    total: number,
+    knownCards?: Record<string, boolean>,
+    checks?: Record<string, boolean>,
+  ) => void;
 }
 
 export function useFinish(

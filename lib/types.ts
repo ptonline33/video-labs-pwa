@@ -6,7 +6,8 @@ export type LabKind =
   | "scenario"
   | "subnet"
   | "ports"
-  | "cli";
+  | "cli"
+  | "project";
 
 export type LabSource = "curated" | "generated" | "manual" | "ai";
 
@@ -80,6 +81,21 @@ export interface CliDrill {
   hint: string;
 }
 
+export interface ProjectRequirement {
+  id: string;
+  title: string;
+  detail: string;
+}
+
+export interface ProjectBrief {
+  scenario: string;
+  goal: string;
+  deliverable: string;
+  requirements: ProjectRequirement[];
+  stretch: string[];
+  hints: string[];
+}
+
 export interface Lab {
   id: string;
   kind: LabKind;
@@ -95,6 +111,7 @@ export interface Lab {
   scenarios?: Scenario[];
   subnets?: SubnetDrill[];
   commands?: CliDrill[];
+  project?: ProjectBrief;
 }
 
 export interface GeneratedCourse {
@@ -113,6 +130,7 @@ export interface LabResult {
   attempts: number;
   lastAt: string;
   knownCards?: Record<string, boolean>;
+  checks?: Record<string, boolean>;
 }
 
 export interface SavedCourse extends GeneratedCourse {
